@@ -103,22 +103,16 @@
   .sign{display:flex;gap:14px;align-items:flex-start}
   .sign .ic{font-size:1.6rem;line-height:1}
   /* team */
-  .team{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
-  .member{text-align:left}
-  .avatar{aspect-ratio:3/4;border-radius:16px;border:3px solid var(--teal);background:linear-gradient(160deg,#F3F7FC,#CFE0EF);display:grid;place-items:center;
-          font-size:2.4rem;font-weight:900;color:#3B4A66;box-shadow:var(--shadow);overflow:hidden;position:relative}
-  .avatar.mech{border-color:var(--blue)}
-  .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .member .nm{font-size:1.12rem;margin-top:12px;font-weight:500}
-  .member .dp{font-size:.76rem;letter-spacing:.2em;color:#6B7486;text-transform:uppercase}
-  .member .dp .dot{background:var(--teal)} .member .dp.mech .dot{background:var(--blue)}
-  .me{outline:3px solid rgba(47,79,217,.25);outline-offset:6px;border-radius:18px}
-  /* docs */
-  .doc{display:flex;gap:16px;align-items:flex-start;text-decoration:none;color:inherit}
-  .doc .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:.75rem;color:#fff;flex:none}
-  .doc:hover h3{color:var(--blue)}
-  #csvBox{max-height:360px;overflow:auto;border-radius:14px;margin-top:12px}
-  #csvBox table{font-size:.82rem}
+      <div class="team">
+      <div class="member"><div class="avatar mech"><img src="assets/brooke_headshot.png" alt="Brooke Richards" onerror="this.remove()">BR</div><div class="nm">Brooke Richards</div><div class="dp mech"><span class="dot"></span>Mechanical</div></div>
+      <div class="member"><div class="avatar mech"><img src="assets/cooper_headshot.png" alt="Cooper Willis" onerror="this.remove()">CW</div><div class="nm">Cooper Willis</div><div class="dp mech"><span class="dot"></span>Mechanical</div></div>
+      <div class="member me"><div class="avatar"><img src="assets/macey_headshot.png" alt="Macey Glad" onerror="this.remove()">MG</div><div class="nm">Macey Glad</div><div class="dp"><span class="dot"></span>Electrical</div></div>
+      <div class="member"><div class="avatar"><img src="assets/veronica_headshot.png" alt="Veronica Durbin" onerror="this.remove()">VD</div><div class="nm">Veronica Durbin</div><div class="dp"><span class="dot"></span>Electrical</div></div>
+      <div class="member"><div class="avatar"><img src="assets/james_headshot.png" alt="James Ricci" onerror="this.remove()">JR</div><div class="nm">James Ricci</div><div class="dp"><span class="dot"></span>Biological</div></div>
+      <div class="member"><div class="avatar"><img src="assets/daniel_headshot.png" alt="Daniel Donadio" onerror="this.remove()">DD</div><div class="nm">Daniel Donadio</div><div class="dp"><span class="dot"></span>Biological</div></div>
+      <div class="member"><div class="avatar"><img src="assets/ella_headshot.png" alt="Ella Bragg" onerror="this.remove()">EB</div><div class="nm">Ella Bragg</div><div class="dp"><span class="dot"></span>Biological</div></div>
+      <div class="member"><div class="avatar"><img src="assets/ray_headshot.png" alt="Ray Choi" onerror="this.remove()">RC</div><div class="nm">Ray Choi</div><div class="dp"><span class="dot"></span>Biological</div></div>
+    </div>
   /* lightbox */
   .lb{position:fixed;inset:0;background:rgba(10,14,22,.88);display:none;align-items:center;justify-content:center;z-index:100;padding:24px;cursor:zoom-out}
   .lb img{max-height:92vh;max-width:96vw;border-radius:10px;background:#fff}
