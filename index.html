@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InSteed · Colic Monitoring for Horses</title>
+<meta name="description" content="InSteed Colic Monitor – an upper-leg, multi-sensor wearable that watches horses for early colic warning signs. IoT system design, data flow, Streamlit dashboard and company documents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#2F4FD9; --blue-d:#2440B8; --teal:#1FB5AE; --teal-l:#D8F3F1;
+    --ink:#16181D; --muted:#5A6475; --line:#D5DEEA; --card:#FFFFFF;
+    --bg1:#E8EEF6; --bg2:#C9DAEC; --bg3:#94C1DE;
+    --warn:#D9822B; --bad:#C8423B; --ok:#1E9E6A;
+    --radius:16px; --shadow:0 6px 24px rgba(30,60,110,.10);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:78px}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);line-height:1.65;
+       background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%) fixed}
+  img{max-width:100%;display:block}
+  a{color:var(--blue)}
+  /* ---------- top nav ---------- */
+  .nav{position:sticky;top:0;z-index:50;background:rgba(240,245,251,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav-in{max-width:1200px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:24px}
+  .logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-size:1.35rem;white-space:nowrap}
+  .logo b{font-weight:800;letter-spacing:-.02em}
+  .logo i{font-family:"Playfair Display",Georgia,serif;color:var(--blue);font-weight:500}
+  .nav ul{list-style:none;display:flex;gap:4px;margin:0 0 0 auto;padding:0;flex-wrap:wrap}
+  .nav a.l{display:block;padding:6px 11px;border-radius:999px;text-decoration:none;color:#33405A;font-size:.88rem;font-weight:500}
+  .nav a.l:hover,.nav a.l.active{background:var(--blue);color:#fff}
+  .menu{display:none;margin-left:auto;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:1.1rem}
+  /* ---------- layout ---------- */
+  .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+  section{padding:72px 0 24px}
+  .eyebrow{color:var(--blue);font-weight:800;letter-spacing:.22em;text-transform:uppercase;font-size:.85rem;margin:0 0 6px}
+  h1,h2,h3{letter-spacing:-.025em;line-height:1.1;margin:0}
+  h2{font-size:clamp(2rem,4vw,2.9rem);font-weight:900;margin-bottom:18px}
+  h3{font-size:1.2rem;font-weight:800;margin-bottom:8px}
+  .lead{font-size:1.1rem;color:#2D3646;max-width:820px}
+  .grid{display:grid;gap:20px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .card{background:var(--card);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.6)}
+  .card.blue{border-top:4px solid var(--blue)} .card.teal{border-top:4px solid var(--teal)}
+  .pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:.78rem;font-weight:700;letter-spacing:.04em}
+  .p-blue{background:#E3E8FB;color:var(--blue)} .p-teal{background:var(--teal-l);color:#11807A}
+  .p-ok{background:#DDF3E9;color:var(--ok)} .p-warn{background:#FBEBD9;color:#A45E12} .p-grey{background:#E8ECF2;color:#4E5A6E}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle}
+  /* ---------- hero ---------- */
+  .hero{padding:80px 0 56px}
+  .hero-g{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+  .hero h1{font-size:clamp(2.8rem,6.4vw,5.2rem);font-weight:900;letter-spacing:-.045em;line-height:.98;margin:10px 0 22px}
+  .hero h1 i{font-family:"Playfair Display",Georgia,serif;font-weight:600;color:var(--blue);letter-spacing:-.02em}
+  .hero p{font-size:1.15rem;color:#2D3646;max-width:600px}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none;font-size:.95rem}
+  .btn.pri{background:var(--blue);color:#fff;box-shadow:0 6px 18px rgba(47,79,217,.35)} .btn.pri:hover{background:var(--blue-d)}
+  .btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .hero-img{position:relative}
+  .hero-img img{border-radius:22px;border:4px solid var(--teal);box-shadow:var(--shadow);aspect-ratio:1/1;object-fit:cover}
+  .hero-tag{position:absolute;left:-18px;bottom:22px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:var(--shadow);font-size:.86rem}
+  .hero-tag b{display:block;color:var(--blue)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:44px}
+  .stat{background:rgba(255,255,255,.75);border-radius:14px;padding:16px 18px}
+  .stat b{display:block;font-size:1.7rem;font-weight:900;color:var(--blue);letter-spacing:-.03em}
+  .stat span{font-size:.85rem;color:var(--muted)}
+  /* ---------- figures & tables ---------- */
+  figure{margin:24px 0;background:#fff;border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+  figure img{border-radius:10px;width:100%;cursor:zoom-in}
+  figcaption{text-align:center;font-size:.86rem;color:var(--muted);margin-top:10px}
+  figcaption a{font-weight:600}
+  table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);font-size:.93rem}
+  th{background:var(--ink);color:#fff;text-align:left;padding:12px 14px;font-weight:600}
+  td{padding:11px 14px;border-top:1px solid #EDF1F6;vertical-align:top}
+  tr:nth-child(even) td{background:#F7F9FC}
+  code{background:#EEF2FA;color:#2440B8;padding:1px 6px;border-radius:5px;font-size:.88em;font-family:Consolas,"SFMono-Regular",monospace}
+  pre{background:#14181F;color:#E7ECF4;padding:18px 20px;border-radius:14px;overflow:auto;font-size:.88rem;line-height:1.55;box-shadow:var(--shadow)}
+  pre code{background:none;color:inherit;padding:0}
+  pre .c{color:#7FB2A9}
+  /* ---------- special blocks ---------- */
+  .steps{counter-reset:s;display:grid;gap:14px}
+  .step{counter-increment:s;background:#fff;border-radius:14px;padding:16px 18px 16px 64px;position:relative;box-shadow:var(--shadow)}
+  .step:before{content:counter(s);position:absolute;left:16px;top:16px;width:32px;height:32px;border-radius:10px;background:var(--blue);color:#fff;font-weight:800;display:grid;place-items:center}
+  .step.t:before{background:var(--teal)}
+  .lane h3{display:flex;align-items:center;gap:10px}
+  .lane .n{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;background:var(--blue);flex:none}
+  .lane.t .n{background:var(--teal)}
+  .lane ul{margin:8px 0 0;padding-left:20px} .lane li{margin:4px 0}
+  .scope-in li::marker{content:"✔  ";color:var(--ok)} .scope-out li::marker{content:"✘  ";color:var(--bad)}
+  .scope-in ul,.scope-out ul{padding-left:24px;margin:8px 0 0}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;font-family:inherit;font-size:.92rem;color:#33405A}
+  .tab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .panel{display:none} .panel.on{display:grid}
+  .video{position:relative;padding-top:56.25%;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);background:#000}
+  .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .note{background:#fff;border-left:5px solid var(--teal);border-radius:12px;padding:14px 18px;box-shadow:var(--shadow);font-size:.95rem}
+  .note.warn{border-left-color:var(--warn)}
+  .sign{display:flex;gap:14px;align-items:flex-start}
+  .sign .ic{font-size:1.6rem;line-height:1}
+  /* team */
+  .team{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+  .member{text-align:left}
+  .avatar{aspect-ratio:3/4;border-radius:16px;border:3px solid var(--teal);background:linear-gradient(160deg,#F3F7FC,#CFE0EF);display:grid;place-items:center;
+          font-size:2.4rem;font-weight:900;color:#3B4A66;box-shadow:var(--shadow);overflow:hidden;position:relative}
+  .avatar.mech{border-color:var(--blue)}
+  .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .member .nm{font-size:1.12rem;margin-top:12px;font-weight:500}
+  .member .dp{font-size:.76rem;letter-spacing:.2em;color:#6B7486;text-transform:uppercase}
+  .member .dp .dot{background:var(--teal)} .member .dp.mech .dot{background:var(--blue)}
+  .me{outline:3px solid rgba(47,79,217,.25);outline-offset:6px;border-radius:18px}
+  /* docs */
+  .doc{display:flex;gap:16px;align-items:flex-start;text-decoration:none;color:inherit}
+  .doc .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:.75rem;color:#fff;flex:none}
+  .doc:hover h3{color:var(--blue)}
+  #csvBox{max-height:360px;overflow:auto;border-radius:14px;margin-top:12px}
+  #csvBox table{font-size:.82rem}
+  /* lightbox */
+  .lb{position:fixed;inset:0;background:rgba(10,14,22,.88);display:none;align-items:center;justify-content:center;z-index:100;padding:24px;cursor:zoom-out}
+  .lb img{max-height:92vh;max-width:96vw;border-radius:10px;background:#fff}
+  .lb.on{display:flex}
+  footer{margin-top:72px;background:var(--ink);color:#C9D2E0;padding:40px 0}
+  footer .logo{color:#fff} footer a{color:#9CC6FF}
+  @media(max-width:900px){
+    .hero-g{grid-template-columns:1fr} .stats{grid-template-columns:repeat(2,1fr)} .team{grid-template-columns:repeat(2,1fr)}
+    .nav ul{display:none;position:absolute;top:58px;left:0;right:0;background:#F0F5FB;flex-direction:column;padding:10px 16px;border-bottom:1px solid var(--line)}
+    .nav ul.open{display:flex} .menu{display:block} .hero-tag{left:12px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ======================= NAV ======================= -->
+<nav class="nav">
+  <div class="nav-in">
+    <a class="logo" href="#top" aria-label="InSteed home">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V11a6 6 0 1 1 12 0v9" fill="none" stroke="#16181D" stroke-width="3.2" stroke-linecap="round"/></svg>
+      <span><b>in</b><i>Steed</i></span>
+    </a>
+    <button class="menu" aria-label="Menu" onclick="document.querySelector('.nav ul').classList.toggle('open')">☰</button>
+    <ul>
+      <li><a class="l" href="#problem">Colic</a></li>
+      <li><a class="l" href="#device">Device</a></li>
+      <li><a class="l" href="#scope">Scope</a></li>
+      <li><a class="l" href="#system">System Design</a></li>
+      <li><a class="l" href="#dataflow">Data Flow</a></li>
+      <li><a class="l" href="#dashboard">Dashboard</a></li>
+      <li><a class="l" href="#run">Run It</a></li>
+      <li><a class="l" href="#docs">Documents</a></li>
+      <li><a class="l" href="#team">Team</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="top">
+<!-- ======================= HERO ======================= -->
+<header class="hero">
+  <div class="wrap hero-g">
+    <div>
+      <p class="eyebrow">InSteed · Equine Health Technology</p>
+      <h1>Catching colic<br><i>before</i> it's too late.</h1>
+      <p>The <b>InSteed Colic Monitor</b> is a multi-sensor wearable that sits on a horse's upper leg and watches for the early warning signs of colic — temperature changes, sweating, and pawing or rolling — even when no one is in the barn.</p>
+      <div class="btns">
+        <a class="btn pri" href="#system">Explore the IoT design →</a>
+        <a class="btn sec" href="https://youtu.be/xbrr2wIihVE" target="_blank" rel="noopener">▶ Watch the dashboard demo</a>
+      </div>
+    </div>
+    <div class="hero-img">
+      <img src="assets/horse_leg_placement.jpg" alt="Horse wearing an upper-leg wrap showing where the InSteed monitor will sit">
+      <div class="hero-tag"><b>Upper-leg placement</b>Flexible, non-chafing band with adjustable straps</div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b>3</b><span>prototype sensors on one ESP32</span></div>
+      <div class="stat"><b>14-byte</b><span>BLE packet every minute</span></div>
+      <div class="stat"><b>720</b><span>readings per 12-hour session</span></div>
+      <div class="stat"><b>4</b><span>dashboard views in Streamlit</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ======================= PROBLEM ======================= -->
+<section id="problem">
+  <div class="wrap">
+    <p class="eyebrow">The Problem</p>
+    <h2>Why colic needs a watchful eye</h2>
+    <div class="grid g2">
+      <div>
+        <p class="lead">Colic is gastrointestinal distress in horses, and it can be deadly. Because horses cannot vomit, painful blockages in the digestive system cannot clear without intervention. Left untreated, colic often results in death.</p>
+        <p>Treatment ranges from low-intensity care to, in severe cases, costly surgery. Horses cannot speak up when they need help — but they do show warning signs, and catching those signs early significantly decreases the risk of death. <b>Early intervention is the key to a good outcome</b>, so InSteed sets out to catch those signs even when the owner is not around.</p>
+        <div class="note">InSteed screens for <b>warning signs only</b>. It does not diagnose colic. Any alert is a prompt to check the horse and contact a veterinarian.</div>
+      </div>
+      <div class="card teal">
+        <h3>Warning signs InSteed watches for</h3>
+        <div class="grid" style="gap:14px;margin-top:12px">
+          <div class="sign"><span class="ic">🌡️</span><div><b>Irregular temperature</b><br><span style="color:var(--muted)">A sustained rise (or drop) away from the horse's normal resting range.</span></div></div>
+          <div class="sign"><span class="ic">💧</span><div><b>Sweating</b><br><span style="color:var(--muted)">Pain can cause patchy or unusual sweating, detected as rising humidity at the skin.</span></div></div>
+          <div class="sign"><span class="ic">🐾</span><div><b>Pawing</b><br><span style="color:var(--muted)">Repeated pawing at the ground is one of the most common early pain behaviours.</span></div></div>
+          <div class="sign"><span class="ic">🔄</span><div><b>Rolling &amp; lying down</b><br><span style="color:var(--muted)">Frequent rolling or getting up and down is a classic colic sign.</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= DEVICE ======================= -->
+<section id="device">
+  <div class="wrap">
+    <p class="eyebrow">The Device</p>
+    <h2>One band. Three sensors. One ESP32.</h2>
+    <p class="lead">The monitor is worn on the upper leg inside a flexible, non-chafing sleeve with adjustable straps. All three prototype sensors connect to a single ESP32 microcontroller, which summarises the readings and broadcasts them over Bluetooth Low Energy (BLE).</p>
+    <div class="grid g2" style="align-items:start">
+      <figure style="margin-top:8px"><img src="assets/cad_leg_attachment.jpg" alt="CAD model of the leg attachment">
+        <figcaption>CAD model of the leg attachment</figcaption></figure>
+      <div>
+        <table>
+          <tr><th>Signal sensed</th><th>Chosen sensor</th><th>Connection</th><th>ESP32</th></tr>
+          <tr><td><b>Temperature</b></td><td>10K NTC thermistor</td><td>Pin voltage reading (analog)</td><td><code>GPIO34</code></td></tr>
+          <tr><td><b>Sweat</b></td><td>Humidity sensor SHT31-D</td><td>I²C communication</td><td><code>I²C 0x44</code></td></tr>
+          <tr><td><b>Pawing / Rolling</b></td><td>Motion sensor GY-521 MPU-6050</td><td>I²C communication</td><td><code>I²C 0x68</code></td></tr>
+        </table>
+        <div class="grid g3" style="margin-top:18px;gap:14px">
+          <div class="card blue" style="padding:16px"><b>Shared I²C bus</b><br><span style="color:var(--muted);font-size:.9rem">SHT31-D and MPU-6050 share SDA (GPIO21) and SCL (GPIO22) at different addresses.</span></div>
+          <div class="card teal" style="padding:16px"><b>SD-card backup</b><br><span style="color:var(--muted);font-size:.9rem">Every reading is also logged on the device, so no data is lost if the connection drops.</span></div>
+          <div class="card blue" style="padding:16px"><b>BLE broadcast</b><br><span style="color:var(--muted);font-size:.9rem">No pairing needed — a laptop simply listens for each horse's packet.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= SCOPE ======================= -->
+<section id="scope">
+  <div class="wrap">
+    <p class="eyebrow">First Prototype</p>
+    <h2>What the first prototype covers</h2>
+    <p class="lead">The first prototype focuses on the <b>connected system</b>: how data is collected, analysed and delivered to the owner through the InSteed dashboard. Simulations use <b>fake generated data</b> that represents what the sensors could output once implemented.</p>
+    <div class="grid g2" style="margin-top:20px">
+      <div class="card scope-in" style="border-top:4px solid var(--ok)">
+        <h3>In scope</h3>
+        <ul>
+          <li>System-level design of the IoT system</li>
+          <li>Outline of how data is collected, analysed and distributed</li>
+          <li>Streamlit interface design and live charts</li>
+          <li>Simulation using generated sensor data</li>
+          <li>InSteed website and documentation</li>
+        </ul>
+      </div>
+      <div class="card scope-out" style="border-top:4px solid var(--bad)">
+        <h3>Out of scope</h3>
+        <ul>
+          <li>Hardware implementation plan (wiring build, enclosure, assembly)</li>
+          <li>Reasoning behind sensor selection</li>
+          <li>Sensor fusion (see the Sensor Fusion Plan in <a href="#docs">Documents</a>)</li>
+          <li>Real horse sensor data</li>
+          <li>Heart-rate sensing (on the roadmap)</li>
+        </ul>
+      </div>
+    </div>
+    <figure><img src="assets/project_scope_diagram.png" alt="InSteed project scope diagram">
+      <figcaption>Project Scope Visual Diagram · <a href="IoT_System_Design_Docs/InSteed_Project_Scope_Diagram.pdf" target="_blank">Open full PDF</a></figcaption></figure>
+  </div>
+</section>
+
+<!-- ======================= SYSTEM DESIGN ======================= -->
+<section id="system">
+  <div class="wrap">
+    <p class="eyebrow">IoT System-Level Design</p>
+    <h2>From the horse to the owner in four layers</h2>
+    <p class="lead">Each layer has one job, so the sensing hardware, the communication link, the analysis and the interface can each be built and tested on their own. The simulator plugs in at the communication layer and produces data in exactly the same format as the real device.</p>
+    <div class="grid g4" style="margin-top:22px">
+      <div class="card lane"><h3><span class="n">1</span>Sensing &amp; Edge</h3>
+        <ul><li>ESP32 reads all three sensors</li><li>Motion sampled at 20 Hz</li><li>One-minute summary built</li><li>Backup row written to SD</li></ul></div>
+      <div class="card lane t"><h3><span class="n">2</span>Communication</h3>
+        <ul><li>14-byte BLE broadcast</li><li>Laptop scans with <code>ble_receiver.py</code></li><li>Repeats skipped by sequence number</li><li>Row appended to CSV</li></ul></div>
+      <div class="card lane"><h3><span class="n">3</span>Processing</h3>
+        <ul><li>Temperature calibration offset</li><li>Sweat &amp; activity vs. the horse's own baseline</li><li>Pawing / rolling per hour</li><li>Threshold check (15 min rule)</li></ul></div>
+      <div class="card lane t"><h3><span class="n">4</span>Distribution</h3>
+        <ul><li>Streamlit dashboard</li><li>Live charts with warning lines</li><li>Plain-language conclusions</li><li>This GitHub Pages site</li></ul></div>
+    </div>
+    <figure><img src="assets/iot_system_flowchart.jpg" alt="InSteed IoT system-level design flowchart">
+      <figcaption>InSteed overall IoT system communication flowchart · <a href="IoT_System_Design_Docs/InSteed_IoT_System_Flowchart.pdf" target="_blank">Open full-resolution PDF</a></figcaption></figure>
+  </div>
+</section>
+
+<!-- ======================= DATA FLOW ======================= -->
+<section id="dataflow">
+  <div class="wrap">
+    <p class="eyebrow">Data Flow Overview</p>
+    <h2>How a reading becomes a row</h2>
+    <p class="lead">The sensors feed the ESP32, which summarises each minute, builds a 14-byte BLE packet, broadcasts it and saves it to the SD card. A receiver on the laptop catches the packet, decodes it, adds a timestamp and appends a new row to the session CSV.</p>
+    <div class="grid g3" style="margin-top:22px">
+      <div>
+        <h3>🧲 The sensing</h3>
+        <div class="steps">
+          <div class="step">Thermistor provides an analog voltage on <code>GPIO34</code></div>
+          <div class="step">SHT31-D measures sweat on I²C address <code>0x44</code></div>
+          <div class="step">MPU-6050 detects pawing and rolling on I²C address <code>0x68</code></div>
+        </div>
+      </div>
+      <div>
+        <h3>🔌 The ESP32</h3>
+        <div class="steps">
+          <div class="step t">Reads and summarises the sensors, sampling until 60 s is up</div>
+          <div class="step t">Builds a 14-byte packet each minute and broadcasts it over BLE</div>
+          <div class="step t">Writes the same data to the SD card as a backup</div>
+        </div>
+      </div>
+      <div>
+        <h3>💻 The laptop</h3>
+        <div class="steps">
+          <div class="step">Scans over Bluetooth and ignores repeats by checking ID numbers</div>
+          <div class="step">Decodes the packet and adds a timestamp</div>
+          <div class="step">Appends the row to <code>session_horseXX.csv</code></div>
+        </div>
+      </div>
+    </div>
+    <figure><img src="assets/sensing_to_csv_flowchart.png" alt="Sensing to CSV data flow chart">
+      <figcaption>Colic Monitor Data Flow Chart – sensors to CSV</figcaption></figure>
+
+    <div class="grid g2">
+      <div>
+        <h3>BLE packet (14 bytes)</h3>
+        <table>
+          <tr><th>Bytes</th><th>Field</th><th>Encoding</th></tr>
+          <tr><td>0</td><td>horse_id</td><td>1–255, unique per device</td></tr>
+          <tr><td>1–2</td><td>seq</td><td>minute counter (finds repeats &amp; gaps)</td></tr>
+          <tr><td>3–4</td><td>skin temperature</td><td>°C × 100</td></tr>
+          <tr><td>5–6</td><td>sweat</td><td>% RH × 10</td></tr>
+          <tr><td>7–8</td><td>rolling count</td><td>events per minute</td></tr>
+          <tr><td>9–10</td><td>activity</td><td>m/s² × 1000</td></tr>
+          <tr><td>11 · 12 · 13</td><td>paw · lying · status</td><td>one byte each</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>CSV row (one per minute)</h3>
+        <table>
+          <tr><th>Column</th><th>Meaning</th></tr>
+          <tr><td><code>horse_id</code> · <code>timestamp</code> · <code>seq</code></td><td>Which horse, when, and reading number</td></tr>
+          <tr><td><code>skin_temp_C</code></td><td>Skin temperature from the thermistor</td></tr>
+          <tr><td><code>sweat_RH</code></td><td>Humidity next to the skin (SHT31-D)</td></tr>
+          <tr><td><code>activity</code></td><td>Average movement that minute (MPU-6050)</td></tr>
+          <tr><td><code>paw_events</code> · <code>roll_events</code></td><td>Pawing and rolling counted that minute</td></tr>
+          <tr><td><code>lying</code></td><td>1 if the horse was mostly lying down</td></tr>
+          <tr><td><code>sensor_status</code></td><td>OK or a sensor error code</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h3 style="margin-top:34px">Warning thresholds used in the analysis</h3>
+    <p style="color:var(--muted);margin-top:0">A reading is flagged only if it stays past a warning line for <b>15 minutes in a row</b>, so a single noisy value never raises an alert.</p>
+    <table>
+      <tr><th>Reading</th><th>Normal</th><th>Warning if</th><th>Basis</th></tr>
+      <tr><td>Body temperature (estimated)</td><td>37.2–38.6 °C (99–101.5 °F)</td><td>&gt; 39.2 °C or &lt; 36.7 °C</td><td><span class="pill p-ok">Published vital signs</span></td></tr>
+      <tr><td>Sweat above baseline</td><td>within ±10 % RH</td><td>&gt; 15 % RH above normal</td><td><span class="pill p-warn">To calibrate</span></td></tr>
+      <tr><td>Activity (% of baseline)</td><td>70–130 %</td><td>&gt; 150 % or &lt; 50 %</td><td><span class="pill p-warn">To calibrate</span></td></tr>
+      <tr><td>Pawing</td><td>0–5 per hour</td><td>&gt; 15 per hour</td><td><span class="pill p-warn">To calibrate</span></td></tr>
+      <tr><td>Rolling</td><td>0–1 per hour</td><td>&gt; 3 per hour</td><td><span class="pill p-warn">To calibrate</span></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ======================= DASHBOARD ======================= -->
+<section id="dashboard">
+  <div class="wrap">
+    <p class="eyebrow">Interface Overview</p>
+    <h2>The Streamlit dashboard</h2>
+    <p class="lead">Streamlit presents not only the conclusions from the data, but also lets users check that the device is working and see the readings while it is in use — an easy way into the raw data for people unfamiliar with how it is collected and analysed. Live charts grow as each reading arrives, so spikes stand out at a glance.</p>
+
+    <div class="grid g2" style="margin:24px 0 8px;align-items:center">
+      <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/xbrr2wIihVE" title="InSteed Streamlit dashboard demonstration" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
+      <div>
+        <h3>Dashboard demonstration</h3>
+        <p>The video walks through all four views running on simulated live data: the device coming online, charts filling in reading by reading, and the conclusions updating as warning lines are crossed.</p>
+        <a class="btn sec" href="https://youtu.be/xbrr2wIihVE" target="_blank" rel="noopener">Open on YouTube ↗</a>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-p="t1">🔌 Device Check</button>
+      <button class="tab" data-p="t2">📈 Live Readings</button>
+      <button class="tab" data-p="t3">🩺 Conclusions</button>
+      <button class="tab" data-p="t4">🗂️ Raw Data</button>
+    </div>
+
+    <div class="panel grid g2 on" id="t1">
+      <div><span class="pill p-blue">TAB 1 · LANDING PAGE</span>
+        <h3 style="margin-top:10px">Is the device working?</h3>
+        <p>Shows whether the wearable is <b>online, delayed or offline</b>, how many readings have been received, any missing minutes, and the status of each sensor.</p>
+        <p>It is the landing page because it is the most useful view during testing, and it builds user confidence — if something is wrong, the user knows right away.</p></div>
+      <figure style="margin:0"><img src="assets/dashboard_device_check.png" alt="Device check tab"><figcaption>Tab 1 – Device Check</figcaption></figure>
+    </div>
+    <div class="panel grid g2" id="t2">
+      <div><span class="pill p-teal">TAB 2</span>
+        <h3 style="margin-top:10px">Live readings &amp; charts</h3>
+        <p>Makes the live readings understandable: each value shows its change over the last 10 minutes and a colour-coded status. Live-updating charts carry <b>"warning lines"</b> at the thresholds.</p>
+        <p>Users can spot irregular behaviour themselves by looking back over the history, and a <b>"Spikes to investigate"</b> table lists when and for how long each line was crossed.</p></div>
+      <figure style="margin:0"><img src="assets/dashboard_live_readings.png" alt="Live readings tab"><figcaption>Tab 2 – Live Readings</figcaption></figure>
+    </div>
+    <div class="panel grid g2" id="t3">
+      <div><span class="pill p-blue">TAB 3</span>
+        <h3 style="margin-top:10px">Conclusions at a glance</h3>
+        <p>A clear, concise summary of each reading's current state — status, what it means and next steps — for users who want the answer without working through the data.</p>
+        <p>When the dashboard grows into an app, this view becomes the main screen and the others become supporting features.</p></div>
+      <figure style="margin:0"><img src="assets/dashboard_conclusions.png" alt="Conclusions tab"><figcaption>Tab 3 – Conclusions</figcaption></figure>
+    </div>
+    <div class="panel grid g2" id="t4">
+      <div><span class="pill p-teal">TAB 4</span>
+        <h3 style="margin-top:10px">Raw data, untouched</h3>
+        <p>Displays the full data as it arrives, newest first, with a plain-language explanation of every column and a CSV download.</p>
+        <p>It is essential for testing and debugging — you can see exactly when and where data comes in — and gives users access to the data without any logic or analysis in the way, while protecting the original CSV from accidental edits or deletion.</p></div>
+      <div class="card" style="font-family:Consolas,monospace;font-size:.8rem;overflow:auto">
+        <div style="color:var(--muted);margin-bottom:6px">example rows</div>
+        horse_id,timestamp,seq,skin_temp_C,sweat_RH,activity,paw_events,roll_events,lying,sensor_status<br>
+        horse02,2026-11-30T22:37:00,276,36.47,46.5,0.301,0,0,0,OK<br>
+        horse02,2026-11-30T22:36:00,275,36.45,46.1,0.288,1,0,0,OK<br>
+        horse02,2026-11-30T22:35:00,274,36.46,45.8,0.312,0,0,0,OK
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= RUN ======================= -->
+<section id="run">
+  <div class="wrap">
+    <p class="eyebrow">Try It</p>
+    <h2>Run the simulation &amp; dashboard</h2>
+    <p class="lead">No hardware needed — the simulator writes fake generated data in the same format the BLE receiver will. Scenarios: <code>normal</code>, <code>colic</code>, <code>fever</code>, <code>sensor_fault</code>.</p>
+    <div class="grid g2">
+<pre><code><span class="c"># one-time: create the 12-hour recorded sessions</span>
+uv run --with-requirements requirements.txt python simulator.py
+
+<span class="c"># Terminal 1 – simulated live device (1 reading / s)</span>
+uv run --with-requirements requirements.txt python simulator.py --live --scenario colic --speed 60
+
+<span class="c"># Terminal 2 – the dashboard → http://localhost:8501</span>
+uv run --with-requirements requirements.txt streamlit run app.py</code></pre>
+      <div class="card">
+        <h3>Software files</h3>
+        <table style="box-shadow:none">
+          <tr><td><code>app.py</code></td><td>Streamlit dashboard (4 views)</td></tr>
+          <tr><td><code>simulator.py</code></td><td>Fake data – live stream or 12-hour batch</td></tr>
+          <tr><td><code>ble_receiver.py</code></td><td>Laptop listener for the real wearable</td></tr>
+          <tr><td><code>config.py</code></td><td>Columns, thresholds, calibration values</td></tr>
+          <tr><td><code>data/</code></td><td>Live and simulated session CSVs</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= STATUS ======================= -->
+<section id="status">
+  <div class="wrap">
+    <p class="eyebrow">Roadmap</p>
+    <h2>Where InSteed stands</h2>
+    <table>
+      <tr><th>Work item</th><th>Status</th></tr>
+      <tr><td>Sensor fusion plan</td><td><span class="pill p-ok">Complete</span></td></tr>
+      <tr><td>Prototype scoping &amp; scope diagram</td><td><span class="pill p-ok">Complete</span></td></tr>
+      <tr><td>IoT system-level design &amp; flowcharts</td><td><span class="pill p-ok">Complete</span></td></tr>
+      <tr><td>Data simulator &amp; Streamlit dashboard</td><td><span class="pill p-ok">Complete – demo recorded</span></td></tr>
+      <tr><td>InSteed website</td><td><span class="pill p-ok">Live</span></td></tr>
+      <tr><td>ESP32 firmware &amp; BLE receiver on hardware</td><td><span class="pill p-warn">Next – bench testing</span></td></tr>
+      <tr><td>Threshold calibration on a real horse</td><td><span class="pill p-grey">Upcoming</span></td></tr>
+      <tr><td>Heart-rate sensing &amp; mobile app</td><td><span class="pill p-grey">Upcoming</span></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ======================= DOCS ======================= -->
+<section id="docs">
+  <div class="wrap">
+    <p class="eyebrow">Documents</p>
+    <h2>Design documents</h2>
+    <div class="grid g3">
+      <a class="card doc" href="IoT_System_Design_Docs/InSteed_IoT_System_Flowchart.pdf" target="_blank">
+        <span class="ic" style="background:var(--blue)">PDF</span>
+        <div><h3>IoT System Flowchart</h3><span style="color:var(--muted);font-size:.9rem">Full system-level design: sensing, communication, processing and distribution.</span></div></a>
+      <a class="card doc" href="IoT_System_Design_Docs/InSteed_Project_Scope_Diagram.pdf" target="_blank">
+        <span class="ic" style="background:var(--teal)">PDF</span>
+        <div><h3>Project Scope Diagram</h3><span style="color:var(--muted);font-size:.9rem">What is in and out of scope for the first prototype.</span></div></a>
+      <a class="card doc" id="csvLink" href="Sensor_Planning/Sensor_Fusion_Plan.csv" target="_blank">
+        <span class="ic" style="background:#3B4A66">CSV</span>
+        <div><h3>Sensor Fusion Plan</h3><span style="color:var(--muted);font-size:.9rem">Sensor communication and planning sheet for the prototype.</span></div></a>
+    </div>
+    <details class="card" style="margin-top:20px" id="csvDetails">
+      <summary style="cursor:pointer;font-weight:700;color:var(--blue)">Preview the Sensor Fusion Plan here</summary>
+      <div id="csvBox"><p style="color:var(--muted)">Loading…</p></div>
+    </details>
+    <p style="margin-top:18px"><a href="https://github.com/meg25799/inSteed-Colic_Detection_Device" target="_blank" rel="noopener">View the full repository on GitHub ↗</a></p>
+  </div>
+</section>
+
+<!-- ======================= TEAM ======================= -->
+<section id="team">
+  <div class="wrap">
+    <p class="eyebrow">Meet the Team</p>
+    <h2>Riders &amp; Engineers</h2>
+    <p class="lead" style="margin-bottom:28px">InSteed is a multidisciplinary team of mechanical, electrical and biological engineers — and riders — building technology that helps owners catch colic early.</p>
+    <div class="team">
+      <div class="member"><div class="avatar mech"><img src="assets/team/brooke.jpg" alt="" onerror="this.remove()">BR</div><div class="nm">Brooke Richards</div><div class="dp mech"><span class="dot"></span>Mechanical</div></div>
+      <div class="member"><div class="avatar mech"><img src="assets/team/cooper.jpg" alt="" onerror="this.remove()">CW</div><div class="nm">Cooper Willis</div><div class="dp mech"><span class="dot"></span>Mechanical</div></div>
+      <div class="member me"><div class="avatar"><img src="assets/team/macey.jpg" alt="" onerror="this.remove()">MG</div><div class="nm">Macey Glad</div><div class="dp"><span class="dot"></span>Electrical</div></div>
+      <div class="member"><div class="avatar"><img src="assets/team/veronica.jpg" alt="" onerror="this.remove()">VD</div><div class="nm">Veronica Durbin</div><div class="dp"><span class="dot"></span>Electrical</div></div>
+      <div class="member"><div class="avatar"><img src="assets/team/james.jpg" alt="" onerror="this.remove()">JR</div><div class="nm">James Ricci</div><div class="dp"><span class="dot"></span>Biological</div></div>
+      <div class="member"><div class="avatar"><img src="assets/team/daniel.jpg" alt="" onerror="this.remove()">DD</div><div class="nm">Daniel Donadio</div><div class="dp"><span class="dot"></span>Biological</div></div>
+      <div class="member"><div class="avatar"><img src="assets/team/ella.jpg" alt="" onerror="this.remove()">EB</div><div class="nm">Ella Bragg</div><div class="dp"><span class="dot"></span>Biological</div></div>
+      <div class="member"><div class="avatar"><img src="assets/team/ray.jpg" alt="" onerror="this.remove()">RC</div><div class="nm">Ray Choi</div><div class="dp"><span class="dot"></span>Biological</div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap grid g2">
+    <div>
+      <div class="logo" style="margin-bottom:10px"><span><b>in</b><i>Steed</i></span></div>
+      <div>InSteed · Colic monitoring for horses · © 2026 InSteed</div>
+    </div>
+    <div style="font-size:.88rem">InSteed screens for colic warning signs only and does not provide a medical diagnosis. If you are worried about your horse, contact your veterinarian. Simulated results use generated data, not real horse data. Some diagrams were generated with Microsoft Copilot.</div>
+  </div>
+</footer>
+
+<div class="lb" id="lb" onclick="this.classList.remove('on')"><img alt=""></div>
+
+<script>
+  // dashboard tabs
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));
+  }));
+  // click any figure image to enlarge
+  const lb=document.getElementById('lb');
+  document.querySelectorAll('figure img').forEach(i=>i.addEventListener('click',()=>{lb.querySelector('img').src=i.src;lb.classList.add('on')}));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+  // highlight current nav link
+  const links=[...document.querySelectorAll('.nav a.l')];
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+  document.querySelectorAll('section[id]').forEach(s=>io.observe(s));
+  document.querySelectorAll('.nav a.l').forEach(a=>a.addEventListener('click',()=>document.querySelector('.nav ul').classList.remove('open')));
+  // load the sensor fusion CSV into a preview table
+  let loaded=false;
+  document.getElementById('csvDetails').addEventListener('toggle',async e=>{
+    if(!e.target.open||loaded)return; loaded=true;
+    const box=document.getElementById('csvBox');
+    try{
+      const r=await fetch(document.getElementById('csvLink').getAttribute('href')); if(!r.ok)throw 0;
+      const rows=parseCSV(await r.text()).filter(r=>r.some(c=>c.trim()));
+      const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+      box.innerHTML='<table><tr>'+rows[0].map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+
+        rows.slice(1).map(r=>'<tr>'+r.map(c=>'<td>'+esc(c).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank">link</a>')+'</td>').join('')+'</tr>').join('')+'</table>';
+    }catch(_){box.innerHTML='<p style="color:var(--muted)">Preview unavailable – use the link above to open the file.</p>'}
+  });
+  function parseCSV(t){const out=[];let row=[],f='',q=false;
+    for(let i=0;i<t.length;i++){const c=t[i];
+      if(q){if(c=='"'&&t[i+1]=='"'){f+='"';i++}else if(c=='"')q=false;else f+=c}
+      else if(c=='"')q=true;else if(c==','){row.push(f);f=''}
+      else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);out.push(row);row=[];f=''}
+      else f+=c}
+    if(f||row.length){row.push(f);out.push(row)}return out}
+</script>
+</body>
+</html>
